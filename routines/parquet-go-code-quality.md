@@ -21,17 +21,23 @@ flowchart TD
     B --> B1{"Changes, or go.tools.mod bump?"}
     B1 -->|yes| B2["Cloud agent opens PR<br/>with the deterministic rewrites"]
     B1 -->|no| C
-    B2 --> C["2. Run golangci-lint and go vet,<br/>triage each new finding"]
+    B2 --> M{"Checks and Bugbot green, only tool<br/>rewrites, no API change, no regression?"}
+    B --> C["2. Run golangci-lint and go vet,<br/>triage each new finding"]
     C --> D{"Finding type"}
     D -->|"a: likely real bug"| I["Open a GitHub issue.<br/>Issue triage owns the fix"]
     D -->|"b, c: hardening or cleanup"| H["Group by theme, cloud agent opens<br/>small PR, max 2 new agents per run"]
     D -->|"d: noise"| N["Record dismissed with reason"]
-    B2 --> M{"Checks and Bugbot green, only tool<br/>rewrites, no API change, no regression?"}
     H --> M2{"Checks and Bugbot green, no API<br/>or behavior change, no regression?"}
     M -->|yes| MM["Squash-merge"]
     M2 -->|yes| MM
     M2 -->|"behavior change or judgment call"| E["Request the maintainer's review"]
-    MM --> F["3. Follow up on in-flight agents:<br/>forward failures, up to 3 attempts"]
+    MM --> F
+    M -->|"not green yet"| F
+    M2 -->|"not green yet"| F
+    I --> F
+    N --> F
+    E --> F
+    F["3. Follow up on in-flight agents every run:<br/>forward failures, up to 3 attempts, merge when ready"]
     F --> ST[("Update quality state.json and findings.md")]
     ST --> R["Report PR opens, merges, real bugs,<br/>decisions. Otherwise quiet"]
 ```

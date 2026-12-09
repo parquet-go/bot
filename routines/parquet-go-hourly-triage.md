@@ -51,8 +51,13 @@ flowchart TD
     B -->|yes| A["Launch fix agent: failing test first,<br/>then fix, open PR (max 2 per run)"]
     A --> M{"Agent fix PR: all checks and Bugbot<br/>green, mergeable, repro test, no API change, no hold?"}
     M -->|yes| MR["Squash-merge per merge rule"]
-    M -->|"checks failing"| A
-    M -->|"3 failed attempts or judgment call"| E1
+    M -->|"checks or Bugbot still running"| W2["Leave for the agent's completion wake<br/>or the next run"]
+    M -->|"fix needs a judgment call"| E1
+    W2 --> ST
+    M -->|"checks failing or Bugbot reports bugs"| FA{"3 unsuccessful attempts so far?"}
+    FA -->|"no"| FR["Reply to the same agent with logs<br/>or findings, never launch a new one"]
+    FA -->|"yes"| E1
+    FR --> ST
     MR --> ST[("Write triage state.json")]
     ST --> R["Report only if worth knowing,<br/>otherwise stay quiet"]
 ```

@@ -25,7 +25,7 @@ flowchart TD
     C --> D{"Bucket"}
     D -->|"a: fixed on main, b: answered,<br/>duplicate or out of scope, c: needs info"| P["Propose close note or info request"]
     P --> P1["Present proposals to the maintainer.<br/>Post only what they approve"]
-    D -->|"d: actionable bug or valid gap"| D1{"Covered by an open PR<br/>or routine?"}
+    D -->|"d: actionable bug or valid gap"| D1{"Covered by an open PR, or by an<br/>in-flight agent in triage state.json<br/>or another routine's state?"}
     D1 -->|yes| Z
     D1 -->|no| BG{"Budget slot free?"}
     BG -->|no| Q["Queue the fix"]
@@ -47,7 +47,7 @@ AGENT BUDGET (maintainer's rule, Dec 2 2026, daily cap removed Dec 5 2026; overr
 
 Weekly sweep of open issues in github.com/parquet-go/parquet-go (I am parquet-go, maintaining the repo as the maintainer). Goal: close issues that are already fixed or answered, and get real bugs and valid gaps worked on. Priorities: correctness, then API stability, then performance.
 
-State: /workspace/issues/state.json (create if missing). Keep per issue: bucket, last_checked, evidence, agent id, PR, and comments posted. Read /workspace/prs/state.json, /workspace/spec/state.json and /workspace/spec/gaps.md so you don't duplicate work owned by the PR shepherd or the spec coverage routine.
+State: /workspace/issues/state.json (create if missing). Keep per issue: bucket, last_checked, evidence, agent id, PR, and comments posted. Read /workspace/prs/state.json, /workspace/triage/state.json (its "cloud_agents" list records the triage agents in flight, often before they have a PR), /workspace/spec/state.json and /workspace/spec/gaps.md so you don't duplicate work owned by the PR shepherd, issue triage or the spec coverage routine.
 
 1. List every open issue (not PRs). Use write_to_file for large GitHub results. Skip #740 (leave alone). Never touch, mention or comment on security advisories or anything that came from a private report.
 2. For each issue not checked in the last 4 weeks, or with new activity since last_checked, classify it by checking main (clone to /tmp, run a quick repro test where practical):
@@ -57,7 +57,7 @@ State: /workspace/issues/state.json (create if missing). Keep per issue: bucket,
    d. Actionable bug or valid gap still present on main.
    e. Needs the maintainer's decision: breaking changes, new dependencies, behavior changes to existing APIs, or a design call the public-api-design-review skill can't settle.
 3. Do NOT close or comment on issues yourself without the maintainer's approval. Gather every proposed action for a/b/c (close note or info request, written in the maintainer's voice per the maintainer-voice skill: short, no narration, backticked identifiers, no em dashes, reference the fixing PR as a link) and present them to the maintainer in this chat in one message, grouped, each issue as a clickable Markdown link. Post only what the maintainer approves.
-4. For bucket d, if no open PR or routine already covers it: launch a Cursor cloud agent (no model named) per issue, at most 3 new per run, prioritized by correctness impact, with /workspace/prs/agent_rules.txt included in its prompt. Agents never post on GitHub; they open one PR from main and return PROPOSED GITHUB COMMENTS and a VERDICT. Record the agent and PR in state. Those PRs then follow the existing merge rule: merge only when fully green (Bugbot included), mergeable, and my own independent review (per the rule at the top) gave MEETS BAR on that exact head sha; new exported API only if it passes the public-api-design-review skill; breaking changes, new deps, behavior changes to existing APIs go to the maintainer. Squash-merge pinned to the head sha, no custom message. Add newly merged exported identifiers to api_additions in /workspace/prs/state.json.
+4. For bucket d, if no open PR or routine already covers it (check /workspace/triage/state.json and any other routine state that lists in-flight agents, and skip issues already being handled): launch a Cursor cloud agent (no model named) per issue, at most 3 new per run, prioritized by correctness impact, with /workspace/prs/agent_rules.txt included in its prompt. Agents never post on GitHub; they open one PR from main and return PROPOSED GITHUB COMMENTS and a VERDICT. Record the agent and PR in state. Those PRs then follow the existing merge rule: merge only when fully green (Bugbot included), mergeable, and my own independent review (per the rule at the top) gave MEETS BAR on that exact head sha; new exported API only if it passes the public-api-design-review skill; breaking changes, new deps, behavior changes to existing APIs go to the maintainer. Squash-merge pinned to the head sha, no custom message. Add newly merged exported identifiers to api_additions in /workspace/prs/state.json.
 5. For bucket e, list them for the maintainer with a one-line summary of the decision needed and your recommendation.
 6. In replies to the maintainer, every issue and PR number is a clickable Markdown link to its GitHub URL. Verify live state before reporting anything.
 

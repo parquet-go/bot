@@ -25,12 +25,16 @@ flowchart TD
     D --> E{"Public API changed?"}
     E -->|"no"| P["Patch bump"]
     E -->|"additive only"| M["Minor bump"]
-    E -->|"incompatible"| E1["STOP: ask the maintainer,<br/>list incompatible changes"]
-    M --> M1["Ask the maintainer to review<br/>the new exported APIs"]
+    E -->|"incompatible"| E1["STOP: ask the maintainer,<br/>list incompatible changes and their PRs"]
+    E1 --> E2{"Maintainer explicitly approves<br/>the incompatible change?"}
+    E2 -->|"no, or no answer"| E3["Don't release"]
+    E2 -->|"yes: minor release"| MI["Minor bump, notes get a short<br/>Breaking changes section"]
+    MI --> G
+    M --> M1["Ask the maintainer to review<br/>the new exported APIs, record the ask in state.json"]
     M1 --> M2{"Approved?"}
     M2 -->|"asks for changes"| M3["Cloud agent opens our own PR,<br/>ask again once merged"]
     M3 --> M2
-    M2 -->|"no answer"| M4["Don't re-ask more than once a week"]
+    M2 -->|"no answer"| M4["Don't tag. Re-ask at most once a week,<br/>keep checking each run"]
     M2 -->|yes| G
     P --> G{"Budget slot free?"}
     G -->|no| Q["Queue the release"]

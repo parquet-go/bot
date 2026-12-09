@@ -17,7 +17,7 @@ flowchart TD
     CR --> V{"Verdict"}
     V -->|"NEEDS FEEDBACK"| FB["Specific feedback to the contributor"]
     V -->|"NEEDS MAINTAINER"| E["Escalate to the maintainer"]
-    V -->|"MEETS BAR"| G1{"All checks green incl. Bugbot,<br/>mergeable, no hold?"}
+    V -->|"MEETS BAR"| G1{"All checks green, mergeable, no hold?<br/>(Bugbot not required for contributor fork PRs)"}
     G2 -->|no| FX["Send findings to the author agent,<br/>re-review the new head"]
     G2 -->|yes| G3{"All checks green incl. Bugbot,<br/>mergeable, no hold, no breaking change?"}
     G1 -->|no| W["Wait for checks or contributor"]
@@ -72,14 +72,19 @@ flowchart TD
     E -->|"none"| P["Patch"]
     E -->|"additive"| M["Minor: maintainer reviews<br/>new public APIs first"]
     E -->|"incompatible"| E1["Stop, ask the maintainer"]
-    M --> M1{"Approved?"}
-    M1 -->|no| M
-    M1 -->|yes| AG
+    M --> M1["Ask the maintainer to review the new APIs,<br/>record the ask in state.json"]
+    M1 --> M2{"Approved?"}
+    M2 -->|"no answer yet"| M3["Don't tag. Re-ask at most once a week,<br/>keep checking each run"]
+    M2 -->|"asks for changes"| M4["Cloud agent opens our own PR,<br/>ask again once merged"]
+    M2 -->|yes| AG
     P --> AG["Release cloud agent"]
     AG --> RY{"release.yml categories<br/>match labels?"}
     RY -->|no| RY1["Open PR fixing them, merge it first"]
-    RY -->|yes| TG
-    RY1 --> TG["Push lightweight tag vX.Y.Z on tested commit"]
+    RY1 --> RY2{"Fix PR merged and<br/>main's new head green?"}
+    RY2 -->|"no: fix still in progress"| RY3["Wait: no tag this run"]
+    RY2 -->|yes| RY4["Confirm the new head, re-run<br/>the API diff to double-check the bump"]
+    RY4 --> TG
+    RY -->|yes| TG["Push lightweight tag vX.Y.Z on tested commit"]
     TG --> REL["Releases workflow creates GitHub release<br/>with generated notes"]
     REL --> NT["Add hand-written intro if breaking changes<br/>or notable headline"]
     NT --> XP["Draft X post, maintainer presses Post"]

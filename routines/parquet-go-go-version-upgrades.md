@@ -29,10 +29,10 @@ flowchart TD
     AG --> P{"Upgrade PR: all checks and<br/>Bugbot green, mergeable?"}
     P -->|yes| MM["Squash-merge, update state"]
     P -->|"still running"| W["Leave for agent completion<br/>or next run"]
-    P -->|"failing"| F["Send logs to the same agent"]
-    F --> F1{"3 failed attempts or<br/>judgment call?"}
+    P -->|"failing"| F1{"3 unsuccessful fix attempts or<br/>judgment call?"}
     F1 -->|yes| E["Ask the maintainer for guidance"]
-    F1 -->|no| P
+    F1 -->|"no"| F["Send logs to the same agent,<br/>end the run"]
+    F --> W2["Wait for the agent's new result<br/>(completion wake or next run).<br/>Attempts count per new result"]
     MM --> ST[("Update go-upgrade state.json")]
 ```
 
