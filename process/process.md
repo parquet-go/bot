@@ -4,8 +4,8 @@ Sources: repo clone at /workspace/release/repo (at the time origin/main @ 117aa8
 
 ## 1. Mechanics
 - **Trigger**: `.github/workflows/release.yml` ("Releases") runs on `push` of any tag (`tags: ["*"]`). One job on ubuntu-latest with `permissions: contents: write`: `actions/checkout@v3`, then `ncipollo/release-action@v1` with `generateReleaseNotes: "true"`. No build or test step, no artifacts, not a draft, and not marked prerelease. It creates the GitHub release named after the tag, with GitHub's auto-generated notes.
-- **Tag format**: `vMAJOR.MINOR.PATCH`, still v0 (`v0.17.0` ... `v0.32.0`). Lightweight tags (only v0.30.0 is annotated), pushed by achille-roussel from his machine. Tags are on main commits, sometimes a few days before the push: v0.30.2, v0.31.0, and v0.32.0 were all pushed on 2026-08-12 (≈3:16 PM PT) against commits from Jun 3, Jul 8, and Aug 10.
-- **Releases are created by CI**: author `github-actions[bot]` since v0.21.0, when the workflow was added in #114. Before that they were created by hand (achille-roussel, gernest).
+- **Tag format**: `vMAJOR.MINOR.PATCH`, still v0 (`v0.17.0` ... `v0.32.0`). Lightweight tags (only v0.30.0 is annotated), pushed by <maintainer GitHub login> from their machine. Tags are on main commits, sometimes a few days before the push: v0.30.2, v0.31.0, and v0.32.0 were all pushed on 2026-08-12 (≈3:16 PM PT) against commits from Jun 3, Jul 8, and Aug 10.
+- **Releases are created by CI**: author `github-actions[bot]` since v0.21.0, when the workflow was added in #114. Before that they were created by hand (<maintainer GitHub login>, gernest).
 - **Notes are sometimes hand-edited after CI**: v0.22.0 has a hand-written summary paragraph, and v0.32.0 has a hand-written "Breaking changes" section explaining the `format` package change and who is affected.
 - **Categories**: `.github/release.yml` groups PRs by label: Breaking changes (`breaking change`), New features (`enhancement`), Bug fixes (`bug`), Documentation (`documentation`), Other changes (`*` minus `internal`), Internal (`internal`). A "New Contributors" section and a "Full Changelog" compare link are appended automatically.
 - **CHANGELOG.md is stale**: it only covers v0.17.0 (2023). GitHub releases are the changelog.
@@ -101,5 +101,5 @@ gorelease -base=$LAST -version=<proposed>   # cross-check: fails if the proposed
 4. Make sure `.github/release.yml` categories match the current labels (section 2).
 5. Create and push a lightweight tag `vX.Y.Z` on the exact tested commit: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`. This is the only public write, and it starts the Releases workflow. Check that the agent's token can push tags and that a tag pushed by a GitHub App token does start workflows: GITHUB_TOKEN pushes don't, App and user tokens do.
 6. Wait for the Releases run to succeed and the release to exist. If the release has breaking changes or a raised Go minimum, edit the notes to add a short hand-written section at the top (v0.32.0 style).
-7. Draft the X post with the release-announcement skill and hand it to Achille as a create_posts card.
+7. Draft the X post with the release-announcement skill and hand it to the maintainer as a create_posts card.
 8. If something went wrong (bad tag, red CI): don't delete or move tags on your own. Report back. Moving a published tag breaks the Go module proxy and checksum database.
