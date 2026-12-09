@@ -12,6 +12,29 @@ CRON_TZ=America/Los_Angeles 0 10 * * *
 
 Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every day, 10:00 AM PT"] --> A["Read go.mod, find newer releases,<br/>read release notes, check advisories and govulncheck"]
+    A --> B{"Does the new version matter?"}
+    B -->|"security fix, critical or reachable bug,<br/>perf in paths we use"| C["Upgrade: smallest version<br/>that gets the fixes"]
+    B -->|"features, refactors, unused parts"| S["Skip, record decision"]
+    C --> M{"Major version bump, or forces<br/>public API or output change?"}
+    M -->|yes| E["Escalate to the maintainer"]
+    M -->|no| BG{"Budget slot free?"}
+    BG -->|no| Q["Queue the upgrade"]
+    BG -->|yes| AG["Launch one agent per dependency,<br/>max 3 per run: bump, open PR, fix CI and Bugbot"]
+    AG --> G{"All checks and Bugbot green?"}
+    G -->|yes| AM["Agent merges its own PR<br/>per merge rule"]
+    G -->|"failing"| AG
+    G -->|"judgment call"| E
+    S --> F["Follow up on in-flight agents:<br/>verify merge, or merge myself if the agent could not"]
+    AM --> F
+    F --> ST[("Update deps state.json")]
+    ST --> R["Report starts, merges, stuck agents.<br/>Security upgrades first. Otherwise quiet"]
+```
+
 ## Prompt
 
 AGENT BUDGET (maintainer's rule, Dec 2 2026, daily cap removed Dec 5 2026; overrides every launch or reply step below): Cursor cloud agents use the maintainer's token budget, so all parquet-go chats and routines share one budget in /workspace/prs/agent_budget.json: at most 1 cloud agent running at a time, with no daily launch limit; a reply to an existing agent counts as a launch. Before every CloudAgent launch or reply: read that file; if any agent it lists is still running (check with CloudAgent get), don't launch: append the work (routine name, purpose, PR/issue, date) to "queue" instead, skipping duplicates, and leave it for a later run. Otherwise launch, then append {date, agent_id, purpose, by} to "launches" and remove the item from "queue" if it came from there. When capacity is free, take the oldest queued item first, before new work. The per-run limits below remain upper bounds. Security upgrades go to the front of the queue. Queued work is not worth a message to the maintainer on its own.

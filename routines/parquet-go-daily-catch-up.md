@@ -14,6 +14,27 @@ Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
 Delivers to: the user in this chat.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every day,<br/>8:00 AM and 4:00 PM PT"] --> R0["Read the saved prompts of issue triage<br/>and PR shepherd: they are the rules"]
+    R0 --> A["1. Triage backlog pass (up to 2 issues)<br/>and stale sweep"]
+    A --> B["2. Missed events: issues or PRs updated in 26h<br/>not handled at current updated_at or head sha"]
+    B --> C["3. Sweep every open non-draft PR:<br/>merges, independent reviews, conflicts, stale checks"]
+    C --> C1{"Fork PR newly waiting<br/>for CI approval?"}
+    C1 -->|yes| C2["Flag to the maintainer with link"]
+    C1 -->|no| D
+    C2 --> D{"4. Budget queue: cloud agent<br/>slot free?"}
+    D -->|yes| D1["Launch oldest queued item"]
+    D -->|no| E
+    D1 --> E["5. Search the maintainer's Gmail for private<br/>security report mail from last 26h"]
+    E --> ST[("Update triage and prs state")]
+    ST --> R{"Anything worth knowing?"}
+    R -->|yes| R1["Report a few lines with links"]
+    R -->|no| R2["Send nothing"]
+```
+
 ## Prompt
 
 Twice-daily catch-up for github.com/parquet-go/parquet-go (maintainer's change, Dec 3 2026): the per-item issue triage and PR shepherd now run on GitHub notification email ("parquet-go issue triage (GitHub email)", id parquet-go-hourly-triage, and "parquet-go PR shepherd (GitHub email)", id parquet-go-pr-shepherd). This routine does the work that email can't trigger. First read both routines' full saved prompts with UpdateRoutine action "get" on those two ids: they are the rules (agent budget, reviews by me without cloud agents, holds and security, merge rule, posting rule and voice skill, review philosophy, API design review, priorities), and every action here follows them exactly. Ignore their EVENT MODE blocks; here, apply the steps across the whole repo:

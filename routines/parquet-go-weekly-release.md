@@ -12,6 +12,34 @@ CRON_TZ=America/Los_Angeles 0 10 * * 2
 
 Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every Tuesday, 10:00 AM PT"] --> A["Find latest release tag and PRs merged since"]
+    A --> B{"User-relevant changes on main?"}
+    B -->|"only CI, config, docs"| X["Skip this week silently"]
+    B -->|yes| C{"CI on main's head green?"}
+    C -->|no| C1["Don't release. Tell the maintainer<br/>only if red for more than a week"]
+    C -->|yes| D["apidiff across build configurations,<br/>cross-check with gorelease"]
+    D --> E{"Public API changed?"}
+    E -->|"no"| P["Patch bump"]
+    E -->|"additive only"| M["Minor bump"]
+    E -->|"incompatible"| E1["STOP: ask the maintainer,<br/>list incompatible changes"]
+    M --> M1["Ask the maintainer to review<br/>the new exported APIs"]
+    M1 --> M2{"Approved?"}
+    M2 -->|"asks for changes"| M3["Cloud agent opens our own PR,<br/>ask again once merged"]
+    M3 --> M2
+    M2 -->|"no answer"| M4["Don't re-ask more than once a week"]
+    M2 -->|yes| G
+    P --> G{"Budget slot free?"}
+    G -->|no| Q["Queue the release"]
+    G -->|yes| AG["Launch one release agent:<br/>check release.yml categories, re-run API diff,<br/>push tag, verify release notes"]
+    AG --> REL["GitHub release created by CI"]
+    REL --> XP["Draft X post, hand to the maintainer<br/>as a draft card. They press Post"]
+    XP --> ST[("Update release state.json")]
+```
+
 ## Prompt
 
 AGENT BUDGET (maintainer's rule, Dec 2 2026, daily cap removed Dec 5 2026; overrides every launch or reply step below): Cursor cloud agents use the maintainer's token budget, so all parquet-go chats and routines share one budget in /workspace/prs/agent_budget.json: at most 1 cloud agent running at a time, with no daily launch limit; a reply to an existing agent counts as a launch. Before every CloudAgent launch or reply: read that file; if any agent it lists is still running (check with CloudAgent get), don't launch: append the work (routine name, purpose, date) to "queue" instead, skipping duplicates, and leave it for a later run (a queued release counts as "waiting" for reporting only if it is still queued the next day). Otherwise launch, then append {date, agent_id, purpose, by} to "launches" and remove the item from "queue" if it came from there. When capacity is free, take the oldest queued item first, before new work.

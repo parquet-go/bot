@@ -14,6 +14,31 @@ Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
 Delivers to: the user in this chat.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every Tuesday, 10:00 AM PT"] --> A["List every open issue.<br/>Skip #740 and private security reports"]
+    A --> B{"Not checked in 4 weeks<br/>or new activity?"}
+    B -->|no| Z["Leave it"]
+    B -->|yes| C["Check main, run a quick repro<br/>where practical, classify"]
+    C --> D{"Bucket"}
+    D -->|"a: fixed on main, b: answered,<br/>duplicate or out of scope, c: needs info"| P["Propose close note or info request"]
+    P --> P1["Present proposals to the maintainer.<br/>Post only what they approve"]
+    D -->|"d: actionable bug or valid gap"| D1{"Covered by an open PR<br/>or routine?"}
+    D1 -->|yes| Z
+    D1 -->|no| BG{"Budget slot free?"}
+    BG -->|no| Q["Queue the fix"]
+    BG -->|yes| AG["Launch fix agent, max 3 per run,<br/>opens one PR"]
+    AG --> MR{"PR fully green, mergeable,<br/>my review MEETS BAR, no new API issue?"}
+    MR -->|yes| MM["Squash-merge pinned to head"]
+    MR -->|"breaking, new dep, behavior change"| E
+    D -->|"e: needs maintainer decision"| E["List for the maintainer<br/>with a recommendation"]
+    MM --> ST[("Update issues state.json")]
+    P1 --> ST
+    ST --> R["Report, or stay quiet if nothing changed"]
+```
+
 ## Prompt
 
 REVIEWS WITHOUT CLOUD AGENTS (maintainer's rule, Dec 2 2026; overrides every step below that launches, replies to, or waits on a cloud agent for a review): never launch or reply to a Cursor cloud agent to review a PR, including the independent MEETS BAR review of our own PRs. I do every review myself, to the same bar: clone the repo on my computer (/tmp), check out the PR's exact head sha, read the diff, linked issues and surrounding code, run go test ./... with and without the purego tag (and other build configurations the change touches), be adversarial and actually write and run the edge cases I suspect (every operation that can change the affected state; zero, one and many rows; empty and non-empty source and destination; nulls; the opposite of the happy path), check every invariant claimed in the PR description or code comments has a test asserting it, run benchstat before/after (-count=10) when the change is near a hot path, check apidiff for new exported API (and apply the public-api-design-review skill), and check Bugbot's findings. Never judge from the diff alone. I reach the same verdict (MEETS BAR with a FOLLOW-UPS list, NEEDS FEEDBACK, or NEEDS MAINTAINER) and record it in state with "reviewer": "self" and the reviewed head sha; a new push means a new review. Review against the actual diff and tests, not against what the author agent was asked to do. Cloud agents are only for tasks that actually make code changes, still under the agent budget.

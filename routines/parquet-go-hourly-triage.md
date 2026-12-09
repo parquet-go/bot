@@ -31,6 +31,32 @@ When new mail reaches a connected Gmail account
 }
 ```
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: GitHub notification email<br/>to the maintainer's Gmail"] --> P["Parse issue number or advisory id from subject<br/>(email is only a hint, read live state)"]
+    P --> K{"Subject names a PR?"}
+    K -->|yes| X1["Do nothing: PR shepherd owns it"]
+    K -->|no| H{"Already handled at this updated_at?"}
+    H -->|yes| X2["End silently"]
+    H -->|no| S{"Security advisory or<br/>vulnerability report?"}
+    S -->|yes| S1["Triage privately from email and code<br/>(step 8), record in security_reports"]
+    S1 --> S2["Tell the maintainer privately in chat.<br/>Never mention it publicly"]
+    S -->|no| L["Steps 1-3: look at the item, label it,<br/>check context, ask for missing info once"]
+    L --> D{"Understood bug, no new API,<br/>no open PR, not a design call?"}
+    D -->|"needs maintainer decision"| E1["Mark status: ready,<br/>mention to the maintainer"]
+    D -->|yes| B{"Budget slot free?<br/>(1 cloud agent at a time)"}
+    B -->|no| Q["Add to budget queue"]
+    B -->|yes| A["Launch fix agent: failing test first,<br/>then fix, open PR (max 2 per run)"]
+    A --> M{"Agent fix PR: all checks and Bugbot<br/>green, mergeable, repro test, no API change, no hold?"}
+    M -->|yes| MR["Squash-merge per merge rule"]
+    M -->|"checks failing"| A
+    M -->|"3 failed attempts or judgment call"| E1
+    MR --> ST[("Write triage state.json")]
+    ST --> R["Report only if worth knowing,<br/>otherwise stay quiet"]
+```
+
 ## Prompt
 
 EVENT MODE (maintainer's rule, Dec 3 2026: react to GitHub notification email right away instead of polling every hour, so nothing is spent when nothing happens). This routine wakes once per GitHub notification email to the maintainer's Gmail about parquet-go/parquet-go whose subject names an issue ("(Issue #N)") or a security advisory or vulnerability report. Each wake:

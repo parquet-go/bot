@@ -31,6 +31,33 @@ When new mail reaches a connected Gmail account
 }
 ```
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: GitHub notification email<br/>whose subject names a PR"] --> P["Read the PR's live state:<br/>head sha, checks, mergeability, comments"]
+    P --> H{"Already handled at this<br/>head sha and updated_at?"}
+    H -->|yes| X["End silently"]
+    H -->|no| O{"Whose PR?"}
+    O -->|"contributor PR"| C0["Post pending proposed comments<br/>(after holds and security check)"]
+    C0 --> C1["Review it myself on the exact head<br/>(tests, edge cases, apidiff, Bugbot)"]
+    C1 --> V{"Verdict?"}
+    V -->|"NEEDS FEEDBACK"| F["Post specific feedback as the maintainer"]
+    V -->|"NEEDS MAINTAINER"| E["Escalate to the maintainer"]
+    V -->|"MEETS BAR"| G{"All checks green, merges cleanly,<br/>API review passed, no hold?"}
+    G -->|no| W["Wait: daily catch-up sweeps PRs<br/>once CI is green"]
+    G -->|yes| AM["Short approval, squash-merge pinned to head,<br/>record API additions"]
+    AM --> FU["Cloud agent opens follow-up PR<br/>for minor adjustments"]
+    O -->|"our own PR"| S1["Independent review by me<br/>if it qualifies (step 6b)"]
+    S1 --> S2["Resolve conflicts, update branch<br/>if main fixed failing checks"]
+    S2 --> S3{"Own PR ready: green, mergeable,<br/>no breaking change, no hold,<br/>independent review MEETS BAR?"}
+    S3 -->|yes| S4["Squash-merge per merge rule"]
+    S3 -->|"design call or hold"| E
+    AM --> ST[("Write prs state.json")]
+    S4 --> ST
+    ST --> R["Report only if worth knowing,<br/>otherwise stay quiet"]
+```
+
 ## Prompt
 
 EVENT MODE (maintainer's rule, Dec 3 2026: react to GitHub notification email right away instead of polling every hour, so nothing is spent when nothing happens). This routine wakes once per GitHub notification email to the maintainer's Gmail about parquet-go/parquet-go whose subject names a pull request ("(PR #N)"). Each wake:

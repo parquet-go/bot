@@ -12,6 +12,30 @@ CRON_TZ=America/Los_Angeles 0 10 * * 3
 
 Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every Wednesday, 10:00 AM PT"] --> A["1. Track the spec: parquet-format repo,<br/>implementation status, proposals"]
+    A --> B["2. Update gaps.md inventory<br/>with evidence from the code"]
+    B --> C["3. Open tracking issues for confirmed gaps,<br/>max 3 per run, highest value first"]
+    C --> D{"Gap needs new exported API<br/>or behavior change?"}
+    D -->|yes| DD["4. Open a GitHub Discussion with API options,<br/>take part, wait at least 3 weeks"]
+    DD --> D1{"Discussion converged<br/>or 3 weeks passed?"}
+    D1 -->|no| W["Wait"]
+    D1 -->|yes| D2{"Skill can settle the direction<br/>and no behavior change?"}
+    D2 -->|no| E["Maintainer decides"]
+    D2 -->|yes| D3["Pick API direction, summarize<br/>on the discussion, tell the maintainer"]
+    D -->|no| I
+    D3 --> I["5. Launch one agent for the gap<br/>(max 1 new per run): implement, interop tests, open PR.<br/>It must not merge"]
+    I --> RV["6. My independent adversarial review<br/>on the exact head sha"]
+    RV --> M{"Green, Bugbot clear, mergeable,<br/>MEETS BAR, API passes skill,<br/>no breaking change, no hold?"}
+    M -->|yes| MM["Squash-merge, record API additions<br/>for the release routine"]
+    M -->|"findings"| AG2["Forward findings to the owning agent"]
+    M -->|"needs maintainer's call"| E
+    MM --> ST[("Update spec state.json")]
+```
+
 ## Prompt
 
 REVIEWS WITHOUT CLOUD AGENTS (maintainer's rule, Dec 2 2026; overrides every step below that launches, replies to, or waits on a cloud agent for a review): never launch or reply to a Cursor cloud agent to review a PR, including the independent MEETS BAR review in step 6. I do every review myself, to the same bar: clone the repo on my computer (/tmp), check out the PR's exact head sha, read the diff, linked issues, spec references and surrounding code, run go test ./... with and without the purego tag (and other build configurations the change touches), be adversarial and actually write and run the edge cases I suspect (every operation that can change the affected state; zero, one and many rows; empty and non-empty source and destination; nulls; the opposite of the happy path; interop files from parquet-testing where relevant), check every invariant claimed in the PR description or code comments has a test asserting it, run benchstat before/after (-count=10) when the change is near a hot path, check apidiff for the exact exported API added (and apply the public-api-design-review skill), and check Bugbot's findings. Never judge from the diff alone. I reach the same verdict (MEETS BAR with a FOLLOW-UPS list, NEEDS FEEDBACK, or NEEDS MAINTAINER) and record it in state.json with reviewer "self" and the reviewed head sha; a new push means a new review. Review against the actual diff and tests, not against what the author agent was asked to do. Cloud agents are only for tasks that actually make code changes, still under the agent budget.

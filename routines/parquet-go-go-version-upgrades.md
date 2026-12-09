@@ -12,6 +12,30 @@ CRON_TZ=America/Los_Angeles 0 9 * * 1
 
 Timing: flexible, earlyMinutes 15, lateMinutes 15.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    T["Trigger: every Monday, 9:00 AM PT"] --> A{"Upgrade already in flight?"}
+    A -->|yes| P
+    A -->|no| B["Find current and previous stable Go minors,<br/>compare with go.mod and CI workflows"]
+    B --> C{"Change needed to stay on<br/>the last two stable releases?"}
+    C -->|no| X["Stop"]
+    C -->|yes| D{"setup-go supports<br/>the new version?"}
+    D -->|no| D1["Stop, retry next run. Tell the maintainer<br/>only if missing over 2 weeks"]
+    D -->|yes| BG{"Budget slot free?"}
+    BG -->|no| Q["Queue the upgrade"]
+    BG -->|yes| AG["Launch one agent: CI matrix, go directive,<br/>fix breakage, clean up old Go files,<br/>sync cloud agent environment"]
+    AG --> P{"Upgrade PR: all checks and<br/>Bugbot green, mergeable?"}
+    P -->|yes| MM["Squash-merge, update state"]
+    P -->|"still running"| W["Leave for agent completion<br/>or next run"]
+    P -->|"failing"| F["Send logs to the same agent"]
+    F --> F1{"3 failed attempts or<br/>judgment call?"}
+    F1 -->|yes| E["Ask the maintainer for guidance"]
+    F1 -->|no| P
+    MM --> ST[("Update go-upgrade state.json")]
+```
+
 ## Prompt
 
 AGENT BUDGET (maintainer's rule, Dec 2 2026, daily cap removed Dec 5 2026; overrides every launch or reply step below): Cursor cloud agents use the maintainer's token budget, so all parquet-go chats and routines share one budget in /workspace/prs/agent_budget.json: at most 1 cloud agent running at a time, with no daily launch limit; a reply to an existing agent counts as a launch. Before every CloudAgent launch or reply: read that file; if any agent it lists is still running (check with CloudAgent get), don't launch: append the work (routine name, purpose, PR/issue, date) to "queue" instead, skipping duplicates, and leave it for a later run. Otherwise launch, then append {date, agent_id, purpose, by} to "launches" and remove the item from "queue" if it came from there. When capacity is free, take the oldest queued item first, before new work. Queued work is not worth a message to the maintainer on its own.
