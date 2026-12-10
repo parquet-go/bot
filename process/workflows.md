@@ -32,6 +32,12 @@ flowchart TD
     M2 --> AD
 ```
 
+### One run per PR, escalation holds, type and value changes (the maintainer's rule, Dec 10 2026)
+
+- **One run per PR.** Before reviewing, posting, labeling, updating or merging anything on a PR, a run takes that PR's lock with `prlock.sh acquire`. If the lock is held by another run, the run does nothing on that PR. The lock is released when the run is done, and locks older than 3 hours are treated as stale.
+- **An escalation is a hold.** When a run escalates a PR to the maintainer, it sets that PR's "hold" in state.json to "awaiting the maintainer: <question> (<date>)". No run merges, approves or posts on a held PR until the maintainer answers in the parent chat, which clears the hold. Right before any approval or merge, the run re-checks state.json and the PR's live comments for a new hold or a different verdict on the same head.
+- **Type and value changes go to the maintainer.** A change that makes existing valid inputs come back with different Go types or values needs the maintainer's call, even when it looks like a bug fix. Fixes for crashes, panics, over-reads and OOMs are excepted, as long as they don't change results for inputs that already worked. A PR that bundles several behavior changes gets feedback asking the contributor to split them into separate PRs, so each one can be discussed on its own.
+
 ## Cloud agent lifecycle
 
 Cloud agents only do work that changes code. At most one runs at a time, shared by all routines, and work that finds no free slot is queued in the agent budget file. Agents never post on GitHub: they return proposed comments and a verdict, and the bot posts and merges. See `agent_rules.txt`.

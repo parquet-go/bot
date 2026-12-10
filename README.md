@@ -47,7 +47,7 @@ flowchart TD
 
 - `skills/` holds the skills the bot loads when it writes in my voice, reviews public API changes, or drafts a release announcement.
 - `routines/` holds one file per routine. A routine is a saved prompt that runs on a schedule, or when GitHub sends a notification email. Each file has the trigger, a Mermaid workflow diagram and the prompt as it is saved.
-- `process/` holds the working documents the routines and the bot rely on: the rules given to cloud agents, the review rules, the label scheme, the release process, the API diff scripts and `workflows.md` with diagrams of the shared processes.
+- `process/` holds the working documents the routines and the bot rely on: the rules given to cloud agents, the review rules, the label scheme, the release process, the API diff scripts, the per-PR lock script `prlock.sh` and `workflows.md` with diagrams of the shared processes.
 
 ## Memory stays out
 
