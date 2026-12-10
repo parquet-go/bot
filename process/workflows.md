@@ -21,8 +21,12 @@ flowchart TD
     BT -->|none| BT0["Comment 'bugbot run' if no Bugbot check<br/>on head (standalone, once per head sha,<br/>fork diff checked first)"]
     BT0 --> BT1["Wait for Bugbot on this head"]
     BT1 --> BG
+    BT -->|"fork diff touches workflows,<br/>secrets or build scripts"| BTX["Don't trigger Bugbot.<br/>Tell the maintainer"]
     BT -->|exists| BG{"Completed and clean<br/>Bugbot check?"}
-    BG -->|"running, or reports bugs"| W
+    BG -->|"running"| W
+    BG -->|"reports bugs"| FP{"Only clear false positives,<br/>recorded in state.json?"}
+    FP -->|yes| G1
+    FP -->|"no: real findings"| W
     BG -->|"completed and clean"| G1{"All checks green, mergeable, no hold?"}
     G2 -->|no| FX["Send findings to the author agent,<br/>re-review the new head"]
     G2 -->|yes| G3{"All checks green incl. Bugbot,<br/>mergeable, no hold, no breaking change?"}
