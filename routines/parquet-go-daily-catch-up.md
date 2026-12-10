@@ -21,7 +21,7 @@ flowchart TD
     T["Trigger: every day,<br/>8:00 AM and 4:00 PM PT"] --> R0["Read the saved prompts of issue triage<br/>and PR shepherd: they are the rules"]
     R0 --> A["1. Triage backlog pass (up to 2 issues)<br/>and stale sweep"]
     A --> B["2. Missed events: issues or PRs updated in 26h<br/>not handled at current updated_at or head sha"]
-    B --> C["3. Sweep every open non-draft PR:<br/>merges, 7-day takeover of stalled bug-fix PRs,<br/>independent reviews, conflicts, stale checks,<br/>missing Bugbot runs"]
+    B --> C["3. Sweep every open non-draft PR:<br/>merges, 7-day takeover of stalled bug-fix PRs,<br/>independent reviews, conflicts, stale checks"]
     C --> C1{"Fork PR newly waiting<br/>for CI approval?"}
     C1 -->|yes| C2["Flag to the maintainer with link"]
     C1 -->|no| D
