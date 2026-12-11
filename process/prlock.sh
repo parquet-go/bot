@@ -22,8 +22,8 @@ acquire)
     if mkdir "$t" 2>/dev/null; then
       mt2=$(stat -c %Y "$d" 2>/dev/null || echo 0)
       if [ "$mt2" = "$mt" ] && rm -rf "$d" && mkdir "$d" 2>/dev/null; then
-        echo "$label $(date -Is) (took stale lock)" > "$d/owner"; rmdir "$t"
-        echo ACQUIRED; exit 0
+        echo "$label $(date -Is) (took stale lock)" > "$d/owner" || { rm -rf "$d"; rmdir "$t" 2>/dev/null; echo "LOCKED (cannot write owner)"; exit 1; }
+        rmdir "$t" 2>/dev/null; echo ACQUIRED; exit 0
       fi
       rmdir "$t"
     fi
