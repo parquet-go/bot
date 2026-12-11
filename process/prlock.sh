@@ -21,7 +21,8 @@ acquire)
   }
   # Claim $d only if it does not exist (mv would otherwise replace an empty directory).
   claim() { ! held && mv -T "$tmp" "$d" 2>/dev/null; }
-  prep "" || { echo "LOCKED (cannot write owner)"; exit 1; }
+  tmp=$(mktemp -d "$base/.pr-$n.XXXXXX" 2>/dev/null) || { echo "LOCKED (cannot create temp lock)"; exit 1; }
+  echo "$label $(date -Is)" > "$tmp/owner" || { rm -rf "$tmp"; echo "LOCKED (cannot write owner)"; exit 1; }
   if claim; then echo ACQUIRED; exit 0; fi
   rm -rf "$tmp"
   held || { echo "LOCKED (lock vanished, retry)"; exit 1; }
