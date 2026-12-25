@@ -10,12 +10,12 @@ Reviews are done by the bot itself, never by a cloud agent. The bot checks out t
 flowchart TD
     PR["Pull request"] --> O{"Who opened it?"}
     O -->|"contributor"| CR["I review it myself on the exact head:<br/>checkout, tests with and without purego,<br/>edge cases, invariants, benchstat, apidiff, Bugbot,<br/>any Copilot comments (never wait for Copilot)"]
-    CR -->|"pre-existing crash, over-read<br/>or OOM on main"| PF["Fix it in a public PR right away,<br/>neutral description"]
+    CR -->|"pre-existing crash, over-read or OOM on main,<br/>and this PR is not itself that fix"| PF["Fix it in a public PR right away,<br/>neutral description"]
     PF --> V
     O -->|"our own PR (agent or chat)"| OR{"Qualifies for independent review?<br/>(behavior, state, encoding, writer)"}
     OR -->|"exempt: docs, CI, deps, Go upgrade"| G3
     OR -->|yes| IR["Independent review by me,<br/>not by the agent that wrote it<br/>(plus any Copilot comments)"]
-    IR -->|"pre-existing crash, over-read<br/>or OOM on main"| PF2["Fix it in a public PR right away,<br/>neutral description"]
+    IR -->|"pre-existing crash, over-read or OOM on main,<br/>and this PR is not itself that fix"| PF2["Fix it in a public PR right away,<br/>neutral description"]
     PF2 --> G2
     IR --> G2{"Verdict MEETS BAR<br/>on that exact head?"}
     CR --> V{"Verdict"}
@@ -48,7 +48,7 @@ flowchart TD
 ### Security fixes (the maintainer's rules, Nov 27 and Dec 5 2026)
 
 - **Public fixing always.** A bug that crashes, over-reads or runs out of memory, whether found in a review, by fuzzing or in a private report, is fixed in a public PR right away, without asking the maintainer first. A separate public fix is only for a bug already on main: not when the pull request under review is itself that fix, and not when the crash, over-read or OOM exists only in the pull request and is handled by the normal review verdict. The PR description and commits read like any other bug fix: they never mention advisories, advisory or CVE ids, reporters, or that a report exists. Publishing an advisory, credit and a CVE stay the maintainer's call.
-- **Private security submissions.** PRs in a security advisory's temporary private fork are looked up in that private fork, reviewed, commented on or approved, and merged there like public PRs, to the same bar: hold check, review verdict and green checks. They are not merged, followed up or recreated publicly. Everything about them stays private until the advisory is published.
+- **Private security submissions.** PRs in a security advisory's temporary private fork are looked up in that private fork, reviewed, commented on or approved, and merged there like public PRs, to the same bar: hold check, review verdict and green checks. They are not merged, followed up or recreated publicly, and reviewing one does not open a public fix of that same issue. Everything about them stays private until the advisory is published.
 
 ## Cloud agent lifecycle
 
