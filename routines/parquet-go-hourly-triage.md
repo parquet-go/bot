@@ -43,7 +43,7 @@ flowchart TD
     H -->|no| S{"Security advisory or<br/>vulnerability report?"}
     S -->|yes| S1["Triage privately from email and code<br/>(step 8), record in security_reports"]
     S1 --> S2["Tell the maintainer privately in chat.<br/>Never mention the report publicly"]
-    S1 -->|"plausible crash, over-read or OOM,<br/>no existing public fix, no new API"| S3["Standalone public fix PR right away,<br/>neutral description, no public issue,<br/>no Fixes #N (agent budget)"]
+    S1 -->|"plausible crash, over-read or OOM,<br/>no existing public fix, no new API,<br/>no design call"| S3["Standalone public fix PR right away,<br/>neutral description, no public issue,<br/>no Fixes #N (agent budget)"]
     S3 --> B
     S -->|no| L["Steps 1-3: look at the item, label it,<br/>check context, ask for missing info once"]
     L --> D{"Understood bug, no new API,<br/>no open PR, not a design call?"}
@@ -74,6 +74,8 @@ EVENT MODE (maintainer's rule, Dec 3 2026: react to GitHub notification email ri
 - Report only per the reporting rule at the end; a quiet wake sends nothing.
 
 AGENT BUDGET (maintainer's rule, Dec 2 2026, daily cap removed Dec 5 2026; overrides every launch or reply step below): Cursor cloud agents use the maintainer's token budget, so all parquet-go chats and routines share one budget in /workspace/prs/agent_budget.json: at most 1 cloud agent running at a time, with no daily launch limit; a reply to an existing agent counts as a launch. Before every CloudAgent launch or reply: read that file; if any agent it lists is still running (check with CloudAgent get), don't launch: append the work (routine name, purpose, PR/issue, date) to "queue" instead, skipping duplicates, and leave it for a later run. Otherwise launch, then append {date, agent_id, purpose, by} to "launches" and remove the item from "queue" if it came from there. When capacity is free, take the oldest queued item first, before new work. The per-run limits below remain upper bounds. Queued work is not worth a message to the maintainer on its own.
+
+MODEL RULE (maintainer's rule, Nov 20 2026): launch every cloud agent without naming a model, so it uses the maintainer's default (Auto). After each run, including a run that stops before opening a PR, check which model actually ran and tell the maintainer if it wasn't Auto.
 
 Triage the issue and PR backlog of github.com/parquet-go/parquet-go, which the maintainer handed to me to maintain. Use the GitHub connector (cursor-github; look up its current tools each run). The maintainer authorized posting triage comments as them, applying labels, closing stale items, launching Cursor cloud agents for this repo, and merging a cloud agent's fix PR once every check is green, all as part of this routine. Always check live issue/PR state through the connector before acting or reporting; never rely only on old notes.
 
